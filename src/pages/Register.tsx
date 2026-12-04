@@ -18,9 +18,11 @@ export default function Register() {
       await register(name, email, password);
       navigate("/");
     } catch (err) {
-      const message = axios.isAxiosError(err)
-        ? (err.response?.data?.message ?? "Registration failed")
-        : "Registration failed";
+      let message = "Registration failed";
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data;
+        message = data?.errors?.[0]?.message ?? data?.message ?? message;
+      }
       setError(message);
     }
   }
@@ -56,7 +58,8 @@ export default function Register() {
           onChange={(e) => setPassword(e.target.value)}
           className="w-full p-2 rounded bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           required
-          minLength={6}
+          minLength={8}
+          maxLength={72}
         />
         <button
           type="submit"
