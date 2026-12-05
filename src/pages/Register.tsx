@@ -28,7 +28,7 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
+    <div className="min-h-screen flex items-center p-4 justify-center bg-gray-900 text-white">
       <form
         onSubmit={handleSubmit}
         className="bg-gray-800 p-8 rounded-lg w-full max-w-sm space-y-4"

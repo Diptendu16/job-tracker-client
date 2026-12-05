@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { DndContext, type DragEndEvent } from "@dnd-kit/core";
+import {
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
 import type { Application, ApplicationStatus } from "../types/application";
 import type {
   ApplicationEventPayload,
@@ -128,6 +136,17 @@ export function KanbanBoard({
     }
   }
 
+  const sensors = useSensors(
+    // Mouse: starts after moving 6px, so a plain click still opens the edit modal
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // Touch: press and hold for 250ms to pick a card up. A quick tap opens the modal,
+    // and swiping before the hold completes scrolls the page as normal.
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor),
+  );
+
   if (loading) {
     return <p className="text-gray-400 text-center py-8">Loading board...</p>;
   }
@@ -139,7 +158,10 @@ export function KanbanBoard({
           {error}
         </div>
       )}
-      <DndContext onDragEnd={handleDragEnd}>
+      <p className="md:hidden text-xs text-gray-500 mb-2">
+        Press and hold a card to move it. Tap a card to edit it.
+      </p>
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="flex gap-4 overflow-x-auto pb-4">
           {COLUMNS.map((col) => (
             <KanbanColumn

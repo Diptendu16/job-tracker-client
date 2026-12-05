@@ -24,7 +24,7 @@ export function KanbanCard({ application, onClick }: Props) {
       {...attributes}
       onClick={onClick}
       style={style}
-      className={`bg-gray-700 rounded p-3 mb-2 cursor-grab active:cursor-grabbing ${
+      className={`bg-gray-700 rounded p-3 mb-2 cursor-grab active:cursor-grabbing select-none [-webkit-touch-callout:none] ${
         isDragging ? "opacity-50 z-50 relative" : ""
       }`}
     >

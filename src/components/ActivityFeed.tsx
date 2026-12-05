@@ -51,9 +51,10 @@ function describe(entry: ActivityEntry): string {
 interface Props {
   workspaceId: string;
   refreshKey: number;
+  onClose: () => void;
 }
 
-export function ActivityFeed({ workspaceId, refreshKey }: Props) {
+export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
   const { user } = useAuth();
   const [entries, setEntries] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,15 +111,24 @@ export function ActivityFeed({ workspaceId, refreshKey }: Props) {
     <div className="bg-gray-800 rounded-lg p-4 mb-6">
       <div className="flex justify-between items-center mb-3">
         <h2 className="font-semibold text-gray-300">Activity</h2>
-        {entries.length > 0 && (
+        <div className="flex items-center gap-4">
+          {entries.length > 0 && (
+            <button
+              onClick={handleClear}
+              disabled={clearing}
+              className="text-sm text-gray-400 hover:text-red-300 hover:underline disabled:opacity-50"
+            >
+              {clearing ? "Clearing..." : "Clear all"}
+            </button>
+          )}
           <button
-            onClick={handleClear}
-            disabled={clearing}
-            className="text-sm text-gray-400 hover:text-red-300 hover:underline disabled:opacity-50"
+            onClick={onClose}
+            aria-label="Close activity"
+            className="text-sm text-gray-400 hover:text-white"
           >
-            {clearing ? "Clearing..." : "Clear all"}
+            Close
           </button>
-        )}
+        </div>
       </div>
 
       {clearError && <p className="text-red-300 text-sm mb-3">{clearError}</p>}

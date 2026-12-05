@@ -9,14 +9,13 @@ import type {
 import * as applicationApi from "../api/applicationApi";
 import { useSocketEvent } from "../hooks/useSocketEvent";
 import { ApplicationModal } from "../components/ApplicationModal";
+import { ApplicationsTable } from "../components/ApplicationsTable";
 import { Pagination } from "../components/Pagination";
-import { StatusBadge } from "../components/StatusBadge";
 import { KanbanBoard } from "../components/KanbanBoard";
 import { NeedsAttentionPanel } from "../components/NeedsAttentionPanel";
+import { ActivityFeed } from "../components/ActivityFeed";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import { InviteMembersButton } from "../components/InviteMembersButton";
-import { ActivityFeed } from "../components/ActivityFeed";
-import { formatDateOnly } from "../utils/dates";
 
 export default function Dashboard() {
   const { user, workspace, logout, resyncKey } = useAuth();
@@ -34,6 +33,7 @@ export default function Dashboard() {
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [view, setView] = useState<"table" | "board">("table");
   const [activityOpen, setActivityOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Local changes (modal, drag) refresh the board AND the panel.
   // Remote changes patch the board directly, so only the panel and table are refetched for them.
@@ -42,7 +42,7 @@ export default function Dashboard() {
 
   const remoteRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // `silent` skips the "Loading..." row, so live updates don't flash the table.
+  // `silent` skips the "Loading..." state, so live updates don't flash the list.
   const loadApplications = useCallback(
     async (silent = false) => {
       if (!workspace) return;
@@ -164,24 +164,43 @@ export default function Dashboard() {
     await refreshAllData();
   }
 
+  const hasFilters = Boolean(filters.status || filters.company);
+
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-8">
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-bold">Welcome, {user?.name}</h1>
+    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+      <header className="flex flex-wrap items-start md:items-center justify-between gap-3 mb-6">
+        <div className="flex flex-col items-start gap-2 min-w-0">
+          <h1 className="text-xl md:text-2xl font-bold">
+            Welcome, {user?.name}
+          </h1>
           <WorkspaceSwitcher />
         </div>
-        <div className="flex gap-4 items-center">
+
+        <button
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          className="md:hidden ml-auto bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded text-sm"
+        >
+          {menuOpen ? "✕ Close" : "☰ Menu"}
+        </button>
+
+        {/* One nav for both layouts: a row on the right on wide screens, a toggled panel on phones */}
+        <nav
+          id="main-nav"
+          className={`${menuOpen ? "flex" : "hidden"} md:flex w-full md:w-auto md:ml-auto flex-col md:flex-row md:items-center gap-3 md:gap-4 bg-gray-800 md:bg-transparent rounded-lg p-3 md:p-0`}
+        >
           <InviteMembersButton />
           <Link
             to="/resume-versions"
-            className="text-blue-400 hover:underline text-sm"
+            className="text-blue-400 hover:underline text-sm py-1 md:py-0"
           >
             Resume Versions
           </Link>
           <Link
             to="/analytics"
-            className="text-blue-400 hover:underline text-sm"
+            className="text-blue-400 hover:underline text-sm py-1 md:py-0"
           >
             Analytics
           </Link>
@@ -191,8 +210,8 @@ export default function Dashboard() {
           >
             Logout
           </button>
-        </div>
-      </div>
+        </nav>
+      </header>
 
       {workspace && (
         <NeedsAttentionPanel
@@ -217,7 +236,8 @@ export default function Dashboard() {
           Board
         </button>
         <button
-          onClick={() => setActivityOpen((o) => !o)}
+          onClick={() => setActivityOpen((open) => !open)}
+          aria-expanded={activityOpen}
           className={`ml-auto px-3 py-1 rounded text-sm ${activityOpen ? "bg-blue-600" : "bg-gray-700"}`}
         >
           Activity
@@ -229,6 +249,7 @@ export default function Dashboard() {
           key={workspace.id}
           workspaceId={workspace.id}
           refreshKey={resyncKey}
+          onClose={() => setActivityOpen(false)}
         />
       )}
 
@@ -269,65 +290,13 @@ export default function Dashboard() {
             </button>
           </div>
 
-          <div className="bg-gray-800 rounded-lg overflow-hidden">
-            <table className="w-full text-left">
-              <thead className="bg-gray-700 text-gray-300 text-sm">
-                <tr>
-                  <th className="p-3">Company</th>
-                  <th className="p-3">Role</th>
-                  <th className="p-3">Platform</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Applied</th>
-                  <th className="p-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-gray-400">
-                      Loading...
-                    </td>
-                  </tr>
-                ) : applications.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-6 text-center text-gray-400">
-                      No applications yet. Add your first one.
-                    </td>
-                  </tr>
-                ) : (
-                  applications.map((app) => (
-                    <tr key={app._id} className="border-t border-gray-700">
-                      <td className="p-3 font-medium">{app.company}</td>
-                      <td className="p-3 text-gray-300">{app.role}</td>
-                      <td className="p-3 text-gray-400 text-sm">
-                        {app.platform.replace("_", " ")}
-                      </td>
-                      <td className="p-3">
-                        <StatusBadge status={app.status} />
-                      </td>
-                      <td className="p-3 text-gray-400 text-sm">
-                        {formatDateOnly(app.appliedDate)}
-                      </td>
-                      <td className="p-3 space-x-2">
-                        <button
-                          onClick={() => openEditModal(app)}
-                          className="text-blue-400 hover:underline text-sm"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(app._id)}
-                          className="text-red-400 hover:underline text-sm"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <ApplicationsTable
+            applications={applications}
+            loading={loading}
+            hasFilters={hasFilters}
+            onEdit={openEditModal}
+            onDelete={handleDelete}
+          />
 
           {pagination && (
             <Pagination

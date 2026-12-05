@@ -11,14 +11,32 @@ import * as resumeVersionApi from "../api/resumeVersionApi";
 import { todayLocalInputValue, toDateInputValue } from "../utils/dates";
 
 const PLATFORMS: ApplicationPlatform[] = [
-  "INTERNSHALA", "LINKEDIN", "NAUKRI", "COMPANY_WEBSITE",
-  "WELLFOUND", "REFERRAL", "CAMPUS_PLACEMENT", "OTHER",
+  "INTERNSHALA",
+  "LINKEDIN",
+  "NAUKRI",
+  "COMPANY_WEBSITE",
+  "WELLFOUND",
+  "REFERRAL",
+  "CAMPUS_PLACEMENT",
+  "OTHER",
 ];
 
-const STATUSES: ApplicationStatus[] = ["APPLIED", "OA", "INTERVIEW", "OFFER", "REJECTED"];
+const STATUSES: ApplicationStatus[] = [
+  "APPLIED",
+  "OA",
+  "INTERVIEW",
+  "OFFER",
+  "REJECTED",
+];
 
 // Fields the server lets you remove by sending null
-const CLEARABLE_KEYS = ["deadline", "oaDate", "interviewDate", "followUpDate", "resumeVersion"] as const;
+const CLEARABLE_KEYS = [
+  "deadline",
+  "oaDate",
+  "interviewDate",
+  "followUpDate",
+  "resumeVersion",
+] as const;
 
 type Payload = Record<string, unknown>;
 
@@ -76,7 +94,10 @@ function buildCreatePayload(form: ApplicationFormData): Payload {
 // Edit: send ONLY the fields the user changed. Anything they didn't touch (like a status a
 // teammate just changed) is left alone. A date or resume that was emptied becomes null,
 // which tells the server to remove it.
-function buildEditPayload(form: ApplicationFormData, baseline: ApplicationFormData): Payload {
+function buildEditPayload(
+  form: ApplicationFormData,
+  baseline: ApplicationFormData,
+): Payload {
   const payload: Payload = {};
   for (const key of Object.keys(form) as (keyof ApplicationFormData)[]) {
     if (form[key] === baseline[key]) continue;
@@ -91,7 +112,9 @@ function getErrorMessage(err: unknown): string {
     const data = err.response?.data;
     if (Array.isArray(data?.errors) && data.errors.length > 0) {
       return data.errors
-        .map((e: { field: string; message: string }) => `${e.field}: ${e.message}`)
+        .map(
+          (e: { field: string; message: string }) => `${e.field}: ${e.message}`,
+        )
         .join(", ");
     }
     if (typeof data?.message === "string") return data.message;
@@ -99,7 +122,13 @@ function getErrorMessage(err: unknown): string {
   return "Something went wrong. Please check your inputs.";
 }
 
-export function ApplicationModal({ isOpen, onClose, onSubmit, initialData, workspaceId }: Props) {
+export function ApplicationModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialData,
+  workspaceId,
+}: Props) {
   const [form, setForm] = useState<ApplicationFormData>(makeEmptyForm);
   const [baseline, setBaseline] = useState<ApplicationFormData>(makeEmptyForm);
   const [submitting, setSubmitting] = useState(false);
@@ -116,7 +145,9 @@ export function ApplicationModal({ isOpen, onClose, onSubmit, initialData, works
   }, [isOpen, workspaceId]);
 
   useEffect(() => {
-    const next = initialData ? formFromApplication(initialData) : makeEmptyForm();
+    const next = initialData
+      ? formFromApplication(initialData)
+      : makeEmptyForm();
     setForm(next);
     setBaseline(next); // what the form looked like when it opened, to detect changes
     setError("");
@@ -128,7 +159,9 @@ export function ApplicationModal({ isOpen, onClose, onSubmit, initialData, works
     e.preventDefault();
     setError("");
 
-    const payload = initialData ? buildEditPayload(form, baseline) : buildCreatePayload(form);
+    const payload = initialData
+      ? buildEditPayload(form, baseline)
+      : buildCreatePayload(form);
 
     // Nothing changed: no request, no activity entry
     if (initialData && Object.keys(payload).length === 0) {
@@ -148,127 +181,160 @@ export function ApplicationModal({ isOpen, onClose, onSubmit, initialData, works
   }
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-        <h2 className="text-xl font-bold text-white mb-4">
+    <div className="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center z-50 sm:p-4">
+      <div className="bg-gray-800 w-full sm:max-w-lg rounded-t-xl sm:rounded-lg max-h-[92dvh] sm:max-h-[90dvh] flex flex-col">
+        <h2 className="text-xl font-bold text-white px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
           {initialData ? "Edit Application" : "New Application"}
         </h2>
 
-        {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
+        <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
+          {/* Only this area scrolls */}
+          <div className="overflow-y-auto px-4 sm:px-6 pb-3 space-y-3 flex-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                placeholder="Company"
+                value={form.company}
+                onChange={(e) => setForm({ ...form, company: e.target.value })}
+                className="bg-gray-700 text-white p-2 rounded"
+                required
+              />
+              <input
+                placeholder="Role"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                className="bg-gray-700 text-white p-2 rounded"
+                required
+              />
+            </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              placeholder="Company"
-              value={form.company}
-              onChange={(e) => setForm({ ...form, company: e.target.value })}
-              className="bg-gray-700 text-white p-2 rounded"
-              required
-            />
-            <input
-              placeholder="Role"
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              className="bg-gray-700 text-white p-2 rounded"
-              required
-            />
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select
+                value={form.platform}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    platform: e.target.value as ApplicationPlatform,
+                  })
+                }
+                className="bg-gray-700 text-white p-2 rounded"
+              >
+                {PLATFORMS.map((p) => (
+                  <option key={p} value={p}>
+                    {p.replace("_", " ")}
+                  </option>
+                ))}
+              </select>
 
-          <div className="grid grid-cols-2 gap-3">
-            <select
-              value={form.platform}
-              onChange={(e) => setForm({ ...form, platform: e.target.value as ApplicationPlatform })}
-              className="bg-gray-700 text-white p-2 rounded"
-            >
-              {PLATFORMS.map((p) => (
-                <option key={p} value={p}>{p.replace("_", " ")}</option>
-              ))}
-            </select>
+              <select
+                value={form.status}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    status: e.target.value as ApplicationStatus,
+                  })
+                }
+                className="bg-gray-700 text-white p-2 rounded"
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as ApplicationStatus })}
-              className="bg-gray-700 text-white p-2 rounded"
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
+            <div>
+              <label className="text-gray-400 text-sm">Applied Date</label>
+              <input
+                type="date"
+                value={form.appliedDate}
+                onChange={(e) =>
+                  setForm({ ...form, appliedDate: e.target.value })
+                }
+                className="bg-gray-700 text-white p-2 rounded w-full"
+                required
+              />
+            </div>
 
-          <div>
-            <label className="text-gray-400 text-sm">Applied Date</label>
-            <input
-              type="date"
-              value={form.appliedDate}
-              onChange={(e) => setForm({ ...form, appliedDate: e.target.value })}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-gray-400 text-sm">Deadline</label>
+                <input
+                  type="date"
+                  value={form.deadline ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, deadline: e.target.value })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                />
+              </div>
+              <div>
+                <label className="text-gray-400 text-sm">OA Date</label>
+                <input
+                  type="date"
+                  value={form.oaDate ?? ""}
+                  onChange={(e) => setForm({ ...form, oaDate: e.target.value })}
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                />
+              </div>
+              <div>
+                <label className="text-gray-400 text-sm">Interview Date</label>
+                <input
+                  type="date"
+                  value={form.interviewDate ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, interviewDate: e.target.value })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                />
+              </div>
+              <div>
+                <label className="text-gray-400 text-sm">Follow-up Date</label>
+                <input
+                  type="date"
+                  value={form.followUpDate ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, followUpDate: e.target.value })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-gray-400 text-sm">
+                Resume Version (optional)
+              </label>
+              <select
+                value={form.resumeVersion ?? ""}
+                onChange={(e) =>
+                  setForm({ ...form, resumeVersion: e.target.value })
+                }
+                className="bg-gray-700 text-white p-2 rounded w-full"
+              >
+                <option value="">None</option>
+                {resumeVersions.map((v) => (
+                  <option key={v._id} value={v._id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <textarea
+              placeholder="Notes"
+              value={form.notes ?? ""}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
               className="bg-gray-700 text-white p-2 rounded w-full"
-              required
+              rows={3}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-gray-400 text-sm">Deadline</label>
-              <input
-                type="date"
-                value={form.deadline ?? ""}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded w-full"
-              />
-            </div>
-            <div>
-              <label className="text-gray-400 text-sm">OA Date</label>
-              <input
-                type="date"
-                value={form.oaDate ?? ""}
-                onChange={(e) => setForm({ ...form, oaDate: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded w-full"
-              />
-            </div>
-            <div>
-              <label className="text-gray-400 text-sm">Interview Date</label>
-              <input
-                type="date"
-                value={form.interviewDate ?? ""}
-                onChange={(e) => setForm({ ...form, interviewDate: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded w-full"
-              />
-            </div>
-            <div>
-              <label className="text-gray-400 text-sm">Follow-up Date</label>
-              <input
-                type="date"
-                value={form.followUpDate ?? ""}
-                onChange={(e) => setForm({ ...form, followUpDate: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded w-full"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-gray-400 text-sm">Resume Version (optional)</label>
-            <select
-              value={form.resumeVersion ?? ""}
-              onChange={(e) => setForm({ ...form, resumeVersion: e.target.value })}
-              className="bg-gray-700 text-white p-2 rounded w-full"
-            >
-              <option value="">None</option>
-              {resumeVersions.map((v) => (
-                <option key={v._id} value={v._id}>{v.name}</option>
-              ))}
-            </select>
-          </div>
-
-          <textarea
-            placeholder="Notes"
-            value={form.notes ?? ""}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            className="bg-gray-700 text-white p-2 rounded w-full"
-            rows={3}
-          />
-
-          <div className="flex justify-end gap-3 pt-2">
+          {/* Always visible, outside the scrolling area */}
+          {error && (
+            <p className="text-red-400 text-sm px-4 sm:px-6 pt-2">{error}</p>
+          )}
+          <div className="flex justify-end gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-gray-700">
             <button
               type="button"
               onClick={onClose}

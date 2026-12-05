@@ -65,7 +65,7 @@ export default function InvitePage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-900 text-white">
       <div className="bg-gray-800 p-8 rounded-lg text-center max-w-sm">
         {error && <p className="text-red-400 mb-4">{error}</p>}
         {!error && details && (

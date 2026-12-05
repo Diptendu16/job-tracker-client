@@ -50,7 +50,7 @@ export default function Analytics() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-8">
+    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8:">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Analytics</h1>
         <Link to="/" className="text-blue-400 hover:underline text-sm">
