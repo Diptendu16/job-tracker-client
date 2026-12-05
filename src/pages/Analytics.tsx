@@ -16,6 +16,8 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { AnalyticsSkeleton } from "../components/Skeleton";
+import { getErrorMessage } from "../utils/errors";
 
 const STATUS_COLORS: Record<string, string> = {
   APPLIED: "#60a5fa",
@@ -42,8 +44,8 @@ export default function Analytics() {
     try {
       const result = await analyticsApi.fetchAnalytics(workspace.id);
       setData(result);
-    } catch {
-      setError("Could not load analytics. Please try again.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not load analytics."));
     } finally {
       setLoading(false);
     }
@@ -58,7 +60,7 @@ export default function Analytics() {
         </Link>
       </div>
 
-      {loading && <p className="text-gray-400">Loading analytics...</p>}
+      {loading && <AnalyticsSkeleton />}
 
       {error && !loading && (
         <div className="bg-red-900/40 text-red-300 p-4 rounded">

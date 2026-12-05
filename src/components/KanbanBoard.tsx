@@ -8,6 +8,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { toast } from "sonner";
 import type { Application, ApplicationStatus } from "../types/application";
 import type {
   ApplicationEventPayload,
@@ -15,7 +16,9 @@ import type {
 } from "../types/events";
 import * as applicationApi from "../api/applicationApi";
 import { useSocketEvent } from "../hooks/useSocketEvent";
+import { getErrorMessage } from "../utils/errors";
 import { KanbanColumn } from "./KanbanColumn";
+import { BoardSkeleton } from "./Skeleton";
 
 const COLUMNS: { status: ApplicationStatus; title: string }[] = [
   { status: "APPLIED", title: "Applied" },
@@ -40,18 +43,30 @@ export function KanbanBoard({
 }: Props) {
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState(false);
   // IDs deleted during this session, so a late "updated" event can't resurrect a deleted card.
   const deletedIdsRef = useRef<Set<string>>(new Set());
 
-  // Only the first load shows "Loading board...". Later refetches are silent, so the board
+  const sensors = useSensors(
+    // Mouse: starts after moving 6px, so a plain click still opens the edit modal
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    // Touch: press and hold for 250ms to pick a card up. A quick tap opens the modal,
+    // and swiping before the hold completes scrolls the page as normal.
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor),
+  );
+
+  // Only the first load shows the skeleton. Later refetches are silent, so the board
   // doesn't flash. Dashboard remounts this component per workspace via key={workspace.id}.
   const loadBoard = useCallback(async () => {
     try {
       const data = await applicationApi.fetchBoardApplications(workspaceId);
       setApplications(data);
+      setLoadError(false);
     } catch {
-      setError("Could not load the board. Please refresh the page.");
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -117,7 +132,6 @@ export function KanbanBoard({
         a._id === applicationId ? { ...a, status: newStatus } : a,
       ),
     );
-    setError("");
 
     try {
       await applicationApi.updateApplication(workspaceId, applicationId, {
@@ -126,36 +140,30 @@ export function KanbanBoard({
       onStatusUpdated().catch(() => {
         console.error("Failed to refresh other views after status update");
       });
-    } catch {
+    } catch (err) {
       setApplications((prev) =>
         prev.map((a) =>
           a._id === applicationId ? { ...a, status: previousStatus } : a,
         ),
       );
-      setError(`Could not move "${draggedApp.company}" — please try again.`);
+      toast.error(`Couldn't move "${draggedApp.company}"`, {
+        description: getErrorMessage(err),
+      });
     }
   }
 
-  const sensors = useSensors(
-    // Mouse: starts after moving 6px, so a plain click still opens the edit modal
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    // Touch: press and hold for 250ms to pick a card up. A quick tap opens the modal,
-    // and swiping before the hold completes scrolls the page as normal.
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 250, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor),
-  );
-
   if (loading) {
-    return <p className="text-gray-400 text-center py-8">Loading board...</p>;
+    return <BoardSkeleton />;
   }
 
   return (
     <div>
-      {error && (
+      {loadError && (
         <div className="bg-red-900/40 text-red-300 text-sm p-2 rounded mb-3">
-          {error}
+          Could not load the board.{" "}
+          <button onClick={loadBoard} className="underline ml-1">
+            Retry
+          </button>
         </div>
       )}
       <p className="md:hidden text-xs text-gray-500 mb-2">

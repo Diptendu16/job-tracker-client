@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import * as inviteApi from "../api/inviteApi";
+import { toast } from "sonner";
+import { getErrorMessage } from "../utils/errors";
 
 export function InviteMembersButton() {
   const { workspace } = useAuth();
@@ -18,16 +20,27 @@ export function InviteMembersButton() {
       try {
         const result = await inviteApi.createInvite(workspace!.id);
         setLink(result.link);
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Could not create an invite link."));
+        setOpen(false);
       } finally {
         setLoading(false);
       }
     }
   }
 
-  function handleCopy() {
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      toast.success("Invite link copied");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be refused by the browser
+      toast.error(
+        "Couldn't copy automatically. Select the link and copy it manually.",
+      );
+    }
   }
 
   return (

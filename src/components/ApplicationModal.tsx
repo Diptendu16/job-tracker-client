@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from "react";
-import axios from "axios";
+import { getErrorMessage } from "../utils/errors";
 import type {
   Application,
   ApplicationFormData,
@@ -105,21 +105,6 @@ function buildEditPayload(
     payload[key] = isClearable && form[key] === "" ? null : form[key];
   }
   return payload;
-}
-
-function getErrorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const data = err.response?.data;
-    if (Array.isArray(data?.errors) && data.errors.length > 0) {
-      return data.errors
-        .map(
-          (e: { field: string; message: string }) => `${e.field}: ${e.message}`,
-        )
-        .join(", ");
-    }
-    if (typeof data?.message === "string") return data.message;
-  }
-  return "Something went wrong. Please check your inputs.";
 }
 
 export function ApplicationModal({

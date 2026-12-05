@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getErrorMessage, isNetworkError } from "../utils/errors";
 import axios from "axios";
 
 export default function Register() {
@@ -19,7 +20,9 @@ export default function Register() {
       navigate("/");
     } catch (err) {
       let message = "Registration failed";
-      if (axios.isAxiosError(err)) {
+      if (isNetworkError(err)) {
+        message = getErrorMessage(err);
+      } else if (axios.isAxiosError(err)) {
         const data = err.response?.data;
         message = data?.errors?.[0]?.message ?? data?.message ?? message;
       }

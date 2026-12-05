@@ -1,39 +1,49 @@
-import { useState, useEffect, type SubmitEvent } from "react";
+import { useState, useEffect, useCallback, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
-import { type ResumeVersion } from "../types/resumeVersion";
+import { useConfirm } from "../components/ConfirmDialog";
+import { ListSkeleton } from "../components/Skeleton";
+import type { ResumeVersion } from "../types/resumeVersion";
 import * as resumeVersionApi from "../api/resumeVersionApi";
-import axios from "axios";
+import { getErrorMessage } from "../utils/errors";
 
 export default function ResumeVersions() {
   const { workspace } = useAuth();
+  const confirmAction = useConfirm();
+
   const [versions, setVersions] = useState<ResumeVersion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
-  const [deleteError, setDeleteError] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
-    if (workspace) loadVersions();
-  }, [workspace]);
-
-  async function loadVersions() {
+  // Only the first load shows the skeleton; reloads after adding or deleting are silent
+  const loadVersions = useCallback(async () => {
     if (!workspace) return;
-    setLoading(true);
     try {
       const data = await resumeVersionApi.fetchResumeVersions(workspace.id);
       setVersions(data);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }
+  }, [workspace]);
 
-  async function handleSubmit(e: SubmitEvent) {
+  useEffect(() => {
+    loadVersions();
+  }, [loadVersions]);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!workspace) return;
     setError("");
+    setAdding(true);
     try {
       await resumeVersionApi.createResumeVersion(workspace.id, {
         name,
@@ -43,31 +53,41 @@ export default function ResumeVersions() {
       setName("");
       setUrl("");
       setNotes("");
+      toast.success("Resume version added");
       await loadVersions();
-    } catch {
-      setError("Could not create resume version. Check your inputs.");
+    } catch (err) {
+      // A form problem (like an invalid link) stays next to the form
+      setError(getErrorMessage(err, "Could not add this resume version."));
+    } finally {
+      setAdding(false);
     }
   }
 
-  async function handleDelete(id: string) {
+  async function handleDelete(version: ResumeVersion) {
     if (!workspace) return;
-    if (!confirm("Delete this resume version?")) return;
-    setDeleteError("");
+
+    const confirmed = await confirmAction({
+      title: "Delete this resume version?",
+      message: `"${version.name}" will be removed for everyone in this workspace.`,
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!confirmed) return;
+
     try {
-      await resumeVersionApi.deleteResumeVersion(workspace.id, id);
+      await resumeVersionApi.deleteResumeVersion(workspace.id, version._id);
+      toast.success("Resume version deleted");
       await loadVersions();
     } catch (err) {
-      setDeleteError(
-        axios.isAxiosError(err) &&
-          typeof err.response?.data?.message === "string"
-          ? err.response.data.message
-          : "Could not delete this resume version.",
+      // Includes "used by N applications" when the server refuses the delete
+      toast.error(
+        getErrorMessage(err, "Could not delete this resume version."),
       );
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8:">
+    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Resume Versions</h1>
         <Link to="/" className="text-blue-400 hover:underline text-sm">
@@ -103,25 +123,36 @@ export default function ResumeVersions() {
         />
         <button
           type="submit"
-          className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded font-semibold"
+          disabled={adding}
+          className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded font-semibold disabled:opacity-50"
         >
-          Add Version
+          {adding ? "Adding..." : "Add Version"}
         </button>
       </form>
 
-      {deleteError && (
-        <p className="text-red-400 text-sm mb-3">{deleteError}</p>
+      {loadError && (
+        <p className="text-red-300 text-sm mb-3">
+          Could not load your resume versions.{" "}
+          <button onClick={loadVersions} className="underline ml-1">
+            Retry
+          </button>
+        </p>
       )}
 
       <div className="bg-gray-800 rounded-lg divide-y divide-gray-700">
         {loading ? (
-          <p className="p-4 text-gray-400">Loading...</p>
-        ) : versions.length === 0 ? (
+          <div className="p-4">
+            <ListSkeleton rows={3} label="Loading resume versions..." />
+          </div>
+        ) : versions.length === 0 && !loadError ? (
           <p className="p-4 text-gray-400">No resume versions yet.</p>
         ) : (
           versions.map((v) => (
-            <div key={v._id} className="p-4 flex justify-between items-start">
-              <div>
+            <div
+              key={v._id}
+              className="p-4 flex justify-between items-start gap-3"
+            >
+              <div className="min-w-0">
                 <p className="font-semibold">{v.name}</p>
                 {v.url && (
                   <a
@@ -138,7 +169,7 @@ export default function ResumeVersions() {
                 )}
               </div>
               <button
-                onClick={() => handleDelete(v._id)}
+                onClick={() => handleDelete(v)}
                 className="text-red-400 hover:underline text-sm"
               >
                 Delete

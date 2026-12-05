@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { toast } from "sonner";
+import { useConfirm } from "../components/ConfirmDialog";
+import { getErrorMessage } from "../utils/errors";
 import type {
   Application,
   ApplicationFilters,
@@ -19,7 +22,7 @@ import { InviteMembersButton } from "../components/InviteMembersButton";
 
 export default function Dashboard() {
   const { user, workspace, logout, resyncKey } = useAuth();
-
+  const confirmAction = useConfirm();
   const [applications, setApplications] = useState<Application[]>([]);
   const [pagination, setPagination] = useState<PaginationType | null>(null);
   const [filters, setFilters] = useState<ApplicationFilters>({
@@ -145,22 +148,42 @@ export default function Dashboard() {
 
   async function handleSubmit(data: any) {
     if (!workspace) return;
+    // Errors are deliberately not caught here: the modal shows them inline next to the form
     if (editingApp) {
       await applicationApi.updateApplication(
         workspace.id,
         editingApp._id,
         data,
       );
+      toast.success("Application updated");
     } else {
       await applicationApi.createApplication(workspace.id, data);
+      toast.success("Application created");
     }
     await refreshAllData();
   }
 
   async function handleDelete(id: string) {
     if (!workspace) return;
-    if (!confirm("Delete this application?")) return;
-    await applicationApi.deleteApplication(workspace.id, id);
+
+    const app = applications.find((a) => a._id === id);
+    const confirmed = await confirmAction({
+      title: "Delete this application?",
+      message: app
+        ? `${app.company} (${app.role}) will be removed for everyone in this workspace. This can't be undone.`
+        : "It will be removed for everyone in this workspace. This can't be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    try {
+      await applicationApi.deleteApplication(workspace.id, id);
+      toast.success("Application deleted");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not delete the application."));
+    }
+    // Refresh either way: if someone else already deleted it, this clears the stale row
     await refreshAllData();
   }
 

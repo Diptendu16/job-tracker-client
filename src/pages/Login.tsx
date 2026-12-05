@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { getErrorMessage, isNetworkError } from "../utils/errors";
 import axios from "axios";
 
 export default function Login() {
@@ -17,9 +18,11 @@ export default function Login() {
       await login(email, password);
       navigate("/");
     } catch (err) {
-      const message = axios.isAxiosError(err)
-        ? (err.response?.data?.message ?? "Login failed")
-        : "Login failed";
+      const message = isNetworkError(err)
+        ? getErrorMessage(err)
+        : axios.isAxiosError(err)
+          ? (err.response?.data?.message ?? "Login failed")
+          : "Login failed";
       setError(message);
     }
   }

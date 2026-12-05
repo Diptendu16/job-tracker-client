@@ -5,6 +5,10 @@ import type { ActivityEntry, ActivityEventPayload } from "../types/activity";
 import type { ApplicationStatus } from "../types/application";
 import * as activityApi from "../api/activityApi";
 import { useSocketEvent } from "../hooks/useSocketEvent";
+import { toast } from "sonner";
+import { useConfirm } from "./ConfirmDialog";
+import { ListSkeleton } from "./Skeleton";
+import { getErrorMessage } from "../utils/errors";
 
 const MAX_ENTRIES = 30;
 
@@ -56,11 +60,11 @@ interface Props {
 
 export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
   const { user } = useAuth();
+  const confirmAction = useConfirm();
   const [entries, setEntries] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [clearing, setClearing] = useState(false);
-  const [clearError, setClearError] = useState("");
   const [, setTick] = useState(0);
 
   // Only the first load shows "Loading". Later refetches are silent and merge into what's there.
@@ -69,8 +73,8 @@ export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
       const data = await activityApi.fetchActivity(workspaceId, MAX_ENTRIES);
       setEntries((prev) => mergeEntries(prev, data));
       setError("");
-    } catch {
-      setError("Could not load activity.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not load activity."));
     } finally {
       setLoading(false);
     }
@@ -92,16 +96,22 @@ export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
   });
 
   async function handleClear() {
-    if (!confirm("Clear your activity feed? Other members will still see it."))
-      return;
+    const confirmed = await confirmAction({
+      title: "Clear your activity feed?",
+      message:
+        "This only clears it for you. Other members will still see everything.",
+      confirmLabel: "Clear",
+    });
+    if (!confirmed) return;
+
     setClearing(true);
-    setClearError("");
     try {
       await activityApi.clearActivity(workspaceId);
       // Only empty the screen after the server has recorded the clear
       setEntries([]);
-    } catch {
-      setClearError("Could not clear activity. Please try again.");
+      toast.success("Activity cleared");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Could not clear activity."));
     } finally {
       setClearing(false);
     }
@@ -131,8 +141,6 @@ export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
         </div>
       </div>
 
-      {clearError && <p className="text-red-300 text-sm mb-3">{clearError}</p>}
-
       {error && (
         <p className="text-red-300 text-sm mb-3">
           {error}{" "}
@@ -143,7 +151,7 @@ export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
       )}
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Loading activity...</p>
+        <ListSkeleton rows={3} label="Loading activity..." />
       ) : entries.length === 0 && !error ? (
         <p className="text-gray-400 text-sm">
           Nothing to show. New changes in this workspace will appear here.
