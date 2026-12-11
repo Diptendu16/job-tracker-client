@@ -19,6 +19,7 @@ import { NeedsAttentionPanel } from "../components/NeedsAttentionPanel";
 import { ActivityFeed } from "../components/ActivityFeed";
 import { WorkspaceSwitcher } from "../components/WorkspaceSwitcher";
 import { InviteMembersButton } from "../components/InviteMembersButton";
+import { Page } from "../components/Page";
 
 export default function Dashboard() {
   const { user, workspace, logout, resyncKey } = useAuth();
@@ -190,7 +191,10 @@ export default function Dashboard() {
   const hasFilters = Boolean(filters.status || filters.company);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <Page
+      title="Dashboard"
+      className="min-h-screen bg-gray-900 text-white p-4 md:p-8"
+    >
       <header className="flex flex-wrap items-start md:items-center justify-between gap-3 mb-6">
         <div className="flex flex-col items-start gap-2 min-w-0">
           <h1 className="text-xl md:text-2xl font-bold">
@@ -247,12 +251,14 @@ export default function Dashboard() {
 
       <div className="flex gap-2 mb-4 items-center">
         <button
+          aria-pressed={view === "table"}
           onClick={() => setView("table")}
           className={`px-3 py-1 rounded text-sm ${view === "table" ? "bg-blue-600" : "bg-gray-700"}`}
         >
           Table
         </button>
         <button
+          aria-pressed={view === "board"}
           onClick={() => setView("board")}
           className={`px-3 py-1 rounded text-sm ${view === "board" ? "bg-blue-600" : "bg-gray-700"}`}
         >
@@ -280,13 +286,14 @@ export default function Dashboard() {
         <>
           <div className="flex flex-wrap gap-3 mb-4 items-center">
             <input
-              placeholder="Search by company..."
+              aria-label="Search by company"
               value={companySearch}
               onChange={(e) => setCompanySearch(e.target.value)}
               className="bg-gray-800 p-2 rounded flex-1 min-w-50"
             />
 
             <select
+              aria-label="Filter by status"
               value={filters.status ?? ""}
               onChange={(e) =>
                 setFilters((f) => ({
@@ -347,6 +354,6 @@ export default function Dashboard() {
         initialData={editingApp}
         workspaceId={workspace?.id ?? ""}
       />
-    </div>
+    </Page>
   );
 }

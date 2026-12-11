@@ -7,6 +7,7 @@ import { ListSkeleton } from "../components/Skeleton";
 import type { ResumeVersion } from "../types/resumeVersion";
 import * as resumeVersionApi from "../api/resumeVersionApi";
 import { getErrorMessage } from "../utils/errors";
+import { Page } from "../components/Page";
 
 export default function ResumeVersions() {
   const { workspace } = useAuth();
@@ -87,7 +88,10 @@ export default function ResumeVersions() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8">
+    <Page
+      title="Resume versions"
+      className="min-h-screen bg-gray-900 text-white p-4 md:p-8"
+    >
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Resume Versions</h1>
         <Link to="/" className="text-blue-400 hover:underline text-sm">
@@ -100,27 +104,49 @@ export default function ResumeVersions() {
         className="bg-gray-800 rounded-lg p-4 mb-6 space-y-3"
       >
         <h2 className="font-semibold text-gray-300">Add New Version</h2>
-        {error && <p className="text-red-400 text-sm">{error}</p>}
-        <input
-          placeholder="Name (e.g. Frontend Resume v3)"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="bg-gray-700 p-2 rounded w-full"
-          required
-        />
-        <input
-          placeholder="Link to file (optional — Drive, Dropbox, etc.)"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          className="bg-gray-700 p-2 rounded w-full"
-        />
-        <textarea
-          placeholder="Notes (optional)"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          className="bg-gray-700 p-2 rounded w-full"
-          rows={2}
-        />
+        {error && (
+          <p role="alert" className="text-red-400 text-sm">
+            {error}
+          </p>
+        )}
+        <div>
+          <label htmlFor="rv-name" className="text-gray-400 text-sm">
+            Name
+          </label>
+          <input
+            id="rv-name"
+            placeholder="e.g. Frontend Resume v3"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="bg-gray-700 p-2 rounded w-full"
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="rv-url" className="text-gray-400 text-sm">
+            Link to file (optional)
+          </label>
+          <input
+            id="rv-url"
+            inputMode="url"
+            placeholder="Drive, Dropbox, etc."
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            className="bg-gray-700 p-2 rounded w-full"
+          />
+        </div>
+        <div>
+          <label htmlFor="rv-notes" className="text-gray-400 text-sm">
+            Notes (optional)
+          </label>
+          <textarea
+            id="rv-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="bg-gray-700 p-2 rounded w-full"
+            rows={2}
+          />
+        </div>
         <button
           type="submit"
           disabled={adding}
@@ -178,6 +204,6 @@ export default function ResumeVersions() {
           ))
         )}
       </div>
-    </div>
+    </Page>
   );
 }

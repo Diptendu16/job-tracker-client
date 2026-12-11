@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import * as inviteApi from "../api/inviteApi";
+import { Page } from "../components/Page";
 
 export default function InvitePage() {
   const { token } = useParams<{ token: string }>();
@@ -45,27 +46,27 @@ export default function InvitePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
+      <Page title="Invitation" className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
         Loading...
-      </div>
+      </Page>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
+      <Page title="Invitation" className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
         <div className="bg-gray-800 p-8 rounded-lg text-center max-w-sm">
           <p className="mb-4">You need to log in to accept this invite.</p>
           <Link to="/login" className="text-blue-400 hover:underline">
             Go to Login
           </Link>
         </div>
-      </div>
+      </Page>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gray-900 text-white">
+    <Page title="Invitation" className="min-h-screen flex items-center justify-center p-4 bg-gray-900 text-white">
       <div className="bg-gray-800 p-8 rounded-lg text-center max-w-sm">
         {error && <p className="text-red-400 mb-4">{error}</p>}
         {!error && details && (
@@ -85,6 +86,6 @@ export default function InvitePage() {
         )}
         {!error && !details && <p>Loading invite...</p>}
       </div>
-    </div>
+    </Page>
   );
 }

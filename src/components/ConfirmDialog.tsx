@@ -2,11 +2,11 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { useModalBehavior } from "../hooks/useModalBehavior";
 
 interface ConfirmOptions {
   title: string;
@@ -39,10 +39,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     setOptions(null);
   }
 
-  // Focus Cancel, so pressing Enter by accident never confirms a destructive action
-  useEffect(() => {
-    if (options) cancelRef.current?.focus();
-  }, [options]);
+  // Esc cancels, Tab stays inside, and Cancel gets focus first so Enter never deletes by accident
+  const dialogRef = useModalBehavior<HTMLDivElement>(
+    options !== null,
+    () => close(false),
+    cancelRef,
+  );
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -53,11 +55,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           onClick={() => close(false)}
         >
           <div
+            ref={dialogRef}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
             aria-describedby={options.message ? "confirm-message" : undefined}
-            className="bg-gray-800 rounded-lg w-full max-w-sm p-6"
+            tabIndex={-1}
+            className="bg-gray-800 rounded-lg w-full max-w-sm p-6 outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 id="confirm-title" className="text-lg font-bold text-white">

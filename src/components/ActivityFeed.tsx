@@ -166,7 +166,7 @@ export function ActivityFeed({ workspaceId, refreshKey, onClose }: Props) {
                 </span>{" "}
                 {describe(entry)}
               </span>
-              <span className="text-gray-500 text-xs whitespace-nowrap">
+              <span className="text-gray-400 text-xs whitespace-nowrap">
                 {formatDistanceToNow(new Date(entry.createdAt), {
                   addSuffix: true,
                 })}

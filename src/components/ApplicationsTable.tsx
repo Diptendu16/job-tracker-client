@@ -37,12 +37,12 @@ export function ApplicationsTable({
         <table className="w-full text-left">
           <thead className="bg-gray-700 text-gray-300 text-sm">
             <tr>
-              <th className="p-3">Company</th>
-              <th className="p-3">Role</th>
-              <th className="p-3">Platform</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Applied</th>
-              <th className="p-3">Actions</th>
+              <th scope="col" className="p-3">Company</th>
+              <th scope="col" className="p-3">Role</th>
+              <th scope="col" className="p-3">Platform</th>
+              <th scope="col" className="p-3">Status</th>
+              <th scope="col" className="p-3">Applied</th>
+              <th scope="col" className="p-3">Actions</th>
             </tr>
           </thead>
           <tbody>

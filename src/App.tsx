@@ -15,6 +15,12 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <ConfirmProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:bg-blue-600 focus:text-white focus:px-3 focus:py-2 focus:rounded"
+          >
+            Skip to content
+          </a>
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

@@ -46,15 +46,22 @@ export function NeedsAttentionPanel({
   const visibleItems = expanded ? items : items.slice(0, 3);
 
   return (
-    <div className="bg-yellow-900/20 border border-yellow-700/40 rounded-lg p-4 mb-6">
+    <section
+      aria-labelledby="needs-attention-title"
+      className="bg-yellow-900/20 border border-yellow-700/40 rounded-lg p-4 mb-6"
+    >
       <div className="flex justify-between items-center mb-3">
-        <h2 className="font-semibold text-yellow-300">
-          ⚠ {items.length} application{items.length > 1 ? "s" : ""} need
-          attention
+        <h2
+          id="needs-attention-title"
+          className="font-semibold text-yellow-300"
+        >
+          <span aria-hidden="true">⚠ </span>
+          {items.length} application{items.length > 1 ? "s" : ""} need attention
         </h2>
         {items.length > 3 && (
           <button
             onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
             className="text-sm text-yellow-400 hover:underline"
           >
             {expanded ? "Show less" : `Show all ${items.length}`}
@@ -62,18 +69,19 @@ export function NeedsAttentionPanel({
         )}
       </div>
 
-      <div className="space-y-2">
+      <ul className="space-y-2">
         {visibleItems.map(({ application, reasons }) => (
-          <div
-            key={application._id}
-            onClick={() => onItemClick(application)}
-            className="bg-gray-800 rounded p-3 cursor-pointer hover:bg-gray-700 flex justify-between items-center"
-          >
-            <div>
-              <p className="font-medium text-white text-sm">
+          <li key={application._id}>
+            {/* A real button, so it can be reached with Tab and opened with Enter or Space */}
+            <button
+              type="button"
+              onClick={() => onItemClick(application)}
+              className="w-full text-left bg-gray-800 hover:bg-gray-700 rounded p-3"
+            >
+              <span className="block font-medium text-white text-sm">
                 {application.company} — {application.role}
-              </p>
-              <div className="flex gap-2 mt-1">
+              </span>
+              <span className="flex flex-wrap gap-2 mt-1">
                 {reasons.map((reason) => (
                   <span
                     key={reason}
@@ -82,11 +90,11 @@ export function NeedsAttentionPanel({
                     {reason}
                   </span>
                 ))}
-              </div>
-            </div>
-          </div>
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }

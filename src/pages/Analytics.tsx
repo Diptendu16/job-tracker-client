@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { AnalyticsSkeleton } from "../components/Skeleton";
 import { getErrorMessage } from "../utils/errors";
+import { Page } from "../components/Page";
 
 const STATUS_COLORS: Record<string, string> = {
   APPLIED: "#60a5fa",
@@ -52,7 +53,10 @@ export default function Analytics() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4 md:p-8:">
+    <Page
+      title="Analytics"
+      className="min-h-screen bg-gray-900 text-white p-4 md:p-8:"
+    >
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Analytics</h1>
         <Link to="/" className="text-blue-400 hover:underline text-sm">
@@ -98,35 +102,16 @@ export default function Analytics() {
 
           <div className="bg-gray-800 rounded-lg p-4 mb-8">
             <h2 className="font-semibold mb-4">Status Distribution</h2>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={data.statusDistribution}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                <XAxis dataKey="status" stroke="#9ca3af" />
-                <YAxis stroke="#9ca3af" allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: "#1f2937", border: "none" }}
-                />
-                <Bar dataKey="count">
-                  {data.statusDistribution.map((entry) => (
-                    <Cell
-                      key={entry.status}
-                      fill={STATUS_COLORS[entry.status]}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="bg-gray-800 rounded-lg p-4">
-            <h2 className="font-semibold mb-4">Applications Per Week</h2>
-            {data.applicationsPerWeek.length === 0 ? (
-              <p className="text-gray-400 text-sm">Not enough data yet.</p>
-            ) : (
+            <div
+              role="img"
+              aria-label={`Applications by status: ${data.statusDistribution
+                .map((s) => `${s.status.toLowerCase()} ${s.count}`)
+                .join(", ")}`}
+            >
               <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={data.applicationsPerWeek}>
+                <BarChart data={data.statusDistribution}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="label" stroke="#9ca3af" />
+                  <XAxis dataKey="status" stroke="#9ca3af" />
                   <YAxis stroke="#9ca3af" allowDecimals={false} />
                   <Tooltip
                     contentStyle={{
@@ -134,18 +119,54 @@ export default function Analytics() {
                       border: "none",
                     }}
                   />
-                  <Line
-                    type="monotone"
-                    dataKey="count"
-                    stroke="#60a5fa"
-                    strokeWidth={2}
-                  />
-                </LineChart>
+                  <Bar dataKey="count">
+                    {data.statusDistribution.map((entry) => (
+                      <Cell
+                        key={entry.status}
+                        fill={STATUS_COLORS[entry.status]}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="bg-gray-800 rounded-lg p-4">
+            <h2 className="font-semibold mb-4">Applications Per Week</h2>
+            {data.applicationsPerWeek.length === 0 ? (
+              <p className="text-gray-400 text-sm">Not enough data yet.</p>
+            ) : (
+              <div
+                role="img"
+                aria-label={`Applications per week: ${data.applicationsPerWeek
+                  .map((w) => `${w.label} ${w.count}`)
+                  .join(", ")}`}
+              >
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={data.applicationsPerWeek}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                    <XAxis dataKey="label" stroke="#9ca3af" />
+                    <YAxis stroke="#9ca3af" allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#1f2937",
+                        border: "none",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="count"
+                      stroke="#60a5fa"
+                      strokeWidth={2}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             )}
           </div>
         </>
       )}
-    </div>
+    </Page>
   );
 }

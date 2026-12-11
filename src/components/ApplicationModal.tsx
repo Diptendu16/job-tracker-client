@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { getErrorMessage } from "../utils/errors";
+import { useModalBehavior } from "../hooks/useModalBehavior";
 import type {
   Application,
   ApplicationFormData,
@@ -138,6 +139,7 @@ export function ApplicationModal({
     setError("");
   }, [initialData, isOpen]);
 
+  const dialogRef = useModalBehavior<HTMLDivElement>(isOpen, onClose);
   if (!isOpen) return null;
 
   async function handleSubmit(e: FormEvent) {
@@ -167,8 +169,18 @@ export function ApplicationModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-end sm:items-center justify-center z-50 sm:p-4">
-      <div className="bg-gray-800 w-full sm:max-w-lg rounded-t-xl sm:rounded-lg max-h-[92dvh] sm:max-h-[90dvh] flex flex-col">
-        <h2 className="text-xl font-bold text-white px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="application-modal-title"
+        tabIndex={-1}
+        className="bg-gray-800 w-full sm:max-w-lg rounded-t-xl sm:rounded-lg max-h-[92dvh] sm:max-h-[90dvh] flex flex-col outline-none"
+      >
+        <h2
+          id="application-modal-title"
+          className="text-xl font-bold text-white px-4 pt-4 pb-3 sm:px-6 sm:pt-6"
+        >
           {initialData ? "Edit Application" : "New Application"}
         </h2>
 
@@ -176,61 +188,87 @@ export function ApplicationModal({
           {/* Only this area scrolls */}
           <div className="overflow-y-auto px-4 sm:px-6 pb-3 space-y-3 flex-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input
-                placeholder="Company"
-                value={form.company}
-                onChange={(e) => setForm({ ...form, company: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded"
-                required
-              />
-              <input
-                placeholder="Role"
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value })}
-                className="bg-gray-700 text-white p-2 rounded"
-                required
-              />
+              <div>
+                <label htmlFor="app-company" className="text-gray-400 text-sm">
+                  Company
+                </label>
+                <input
+                  id="app-company"
+                  value={form.company}
+                  onChange={(e) =>
+                    setForm({ ...form, company: e.target.value })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                  required
+                />
+              </div>
+              <div>
+                <label htmlFor="app-role" className="text-gray-400 text-sm">
+                  Role
+                </label>
+                <input
+                  id="app-role"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                  required
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select
-                value={form.platform}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    platform: e.target.value as ApplicationPlatform,
-                  })
-                }
-                className="bg-gray-700 text-white p-2 rounded"
-              >
-                {PLATFORMS.map((p) => (
-                  <option key={p} value={p}>
-                    {p.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={form.status}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    status: e.target.value as ApplicationStatus,
-                  })
-                }
-                className="bg-gray-700 text-white p-2 rounded"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label htmlFor="app-platform" className="text-gray-400 text-sm">
+                  Platform
+                </label>
+                <select
+                  id="app-platform"
+                  value={form.platform}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      platform: e.target.value as ApplicationPlatform,
+                    })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                >
+                  {PLATFORMS.map((p) => (
+                    <option key={p} value={p}>
+                      {p.replace("_", " ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="app-status" className="text-gray-400 text-sm">
+                  Status
+                </label>
+                <select
+                  id="app-status"
+                  value={form.status}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      status: e.target.value as ApplicationStatus,
+                    })
+                  }
+                  className="bg-gray-700 text-white p-2 rounded w-full"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
-              <label className="text-gray-400 text-sm">Applied Date</label>
+              <label htmlFor="app-applied" className="text-gray-400 text-sm">
+                Applied Date
+              </label>
               <input
+                id="app-applied"
                 type="date"
                 value={form.appliedDate}
                 onChange={(e) =>
@@ -243,8 +281,11 @@ export function ApplicationModal({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-gray-400 text-sm">Deadline</label>
+                <label htmlFor="app-deadline" className="text-gray-400 text-sm">
+                  Deadline
+                </label>
                 <input
+                  id="app-deadline"
                   type="date"
                   value={form.deadline ?? ""}
                   onChange={(e) =>
@@ -254,8 +295,11 @@ export function ApplicationModal({
                 />
               </div>
               <div>
-                <label className="text-gray-400 text-sm">OA Date</label>
+                <label htmlFor="app-oa" className="text-gray-400 text-sm">
+                  OA Date
+                </label>
                 <input
+                  id="app-oa"
                   type="date"
                   value={form.oaDate ?? ""}
                   onChange={(e) => setForm({ ...form, oaDate: e.target.value })}
@@ -263,8 +307,14 @@ export function ApplicationModal({
                 />
               </div>
               <div>
-                <label className="text-gray-400 text-sm">Interview Date</label>
+                <label
+                  htmlFor="app-interview"
+                  className="text-gray-400 text-sm"
+                >
+                  Interview Date
+                </label>
                 <input
+                  id="app-interview"
                   type="date"
                   value={form.interviewDate ?? ""}
                   onChange={(e) =>
@@ -274,8 +324,11 @@ export function ApplicationModal({
                 />
               </div>
               <div>
-                <label className="text-gray-400 text-sm">Follow-up Date</label>
+                <label htmlFor="app-followup" className="text-gray-400 text-sm">
+                  Follow-up Date
+                </label>
                 <input
+                  id="app-followup"
                   type="date"
                   value={form.followUpDate ?? ""}
                   onChange={(e) =>
@@ -287,10 +340,11 @@ export function ApplicationModal({
             </div>
 
             <div>
-              <label className="text-gray-400 text-sm">
+              <label htmlFor="app-resume" className="text-gray-400 text-sm">
                 Resume Version (optional)
               </label>
               <select
+                id="app-resume"
                 value={form.resumeVersion ?? ""}
                 onChange={(e) =>
                   setForm({ ...form, resumeVersion: e.target.value })
@@ -306,18 +360,25 @@ export function ApplicationModal({
               </select>
             </div>
 
-            <textarea
-              placeholder="Notes"
-              value={form.notes ?? ""}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="bg-gray-700 text-white p-2 rounded w-full"
-              rows={3}
-            />
+            <div>
+              <label htmlFor="app-notes" className="text-gray-400 text-sm">
+                Notes
+              </label>
+              <textarea
+                id="app-notes"
+                value={form.notes ?? ""}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                className="bg-gray-700 text-white p-2 rounded w-full"
+                rows={3}
+              />
+            </div>
           </div>
 
           {/* Always visible, outside the scrolling area */}
           {error && (
-            <p className="text-red-400 text-sm px-4 sm:px-6 pt-2">{error}</p>
+            <p role="alert" className="text-red-400 text-sm px-4 sm:px-6 pt-2">
+              {error}
+            </p>
           )}
           <div className="flex justify-end gap-3 px-4 py-3 sm:px-6 sm:py-4 border-t border-gray-700">
             <button
